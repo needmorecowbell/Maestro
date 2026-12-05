@@ -36,15 +36,28 @@ const PERMISSION_RE =
 const QUESTION_INTENT_RE =
 	/\b(should i|shall i|which (?:one|option|approach|do you)|would you prefer|do you want|how (?:should|would) (?:i|we)|what (?:should|would) (?:i|we))\b/i;
 
-/** Words that signal the text is inviting a choice/decision. */
-const CHOICE_CONTEXT_RE = /\b(choose|choice|which|option|options|prefer|proceed|select|pick|or)\b/i;
+/**
+ * Explicit request to pick: imperative or interrogative choice phrasing
+ * ("pick one", "reply with 1, 2 or 3", "which do you prefer").
+ *
+ * Deliberately NOT a bag of bare words. The previous form
+ * `/\b(choose|choice|which|option|options|prefer|proceed|select|pick|or)\b/`
+ * matched the word "or" (and "option"/"proceed") in ordinary prose, so any
+ * message with two numbered lines and an "or" was shaped into a "choice"
+ * awaiting-input signal; classifyFromStructured records that as kind "blocked"
+ * at the content's risk, and the fail-safe rule then escalates it - so agents'
+ * completion reports paged the user. Genuine requests still match; status
+ * reports no longer do.
+ */
+const CHOICE_REQUEST_RE =
+	/\b(which (?:one|option|approach|do you|would you)|choose (?:one|an? option|between)|pick (?:one|an? option)|select (?:one|an? option)|reply (?:with )?\d|let me know which|your (?:choice|call|preference)|do you prefer|would you prefer|prefer me to)\b/i;
 
 /** True if the text reads like it is asking the user to decide. */
 export function looksLikeAsking(content: string): boolean {
 	return (
 		content.trim().endsWith('?') ||
 		QUESTION_INTENT_RE.test(content) ||
-		CHOICE_CONTEXT_RE.test(content)
+		CHOICE_REQUEST_RE.test(content)
 	);
 }
 
